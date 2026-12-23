@@ -15,12 +15,17 @@ Date: 23 December 2026. Environment: Docker Desktop, Python 3.12 Linux container
 | GitHub Actions | [Passed for commit 886d4c5](https://github.com/GuptaAyu/tomato-live-backend/actions/runs/51317727792) |
 | Repository created_at | 2026-12-23T09:28:21Z; compare with organizer unlock time, which was not supplied |
 | Actual OpenAI provider call | Not exercised without a user-provided API key; grounded fallback exercised |
-| Render public deployment | Blueprint form prepared in signed-in account; Render requires billing details before paid resource creation. Not deployed yet. |
+| Render public deployment | [Live API](https://tomato-live-backend-neg5.onrender.com) on Free plans in Singapore; deployed commit cdaf096 |
+| Public HTTPS readiness and docs | `/health` returned 200 with database, Redis and worker all `ok`; `/docs` returned 200 |
+| Public HTTP SSE and order lifecycle | Passed: actor creation, signed payment, restaurant transitions, asynchronous offer, rider acceptance, pickup, live movement and delivery; ETA changed from 418 to 60 seconds |
+| Public Render Free workload: 300 orders / 100 riders | Did not pass: 300 assigned, 294 delivered in 128.45 seconds; assignment p95 70.09 seconds; HTTP 502 responses and expired offers occurred |
 
 Tests cover concurrent idempotent creation (20 requests), authentication and ownership, payment-gated transitions, webhook verification/stale timestamps/idempotent retries, 12 competing dispatch consumers, concurrent acceptance retries, rider capacity reservations, nearest/online selection, expired-offer reassignment and rejection, cancellation and delivery capacity release, ETA, grounded support, durable SSE cursors, admin access, OpenAPI docs, durable queue recovery, and cancellation racing acceptance.
 
 The 300-order workload exceeds immediate capacity (100 × 2). The simulator delivers accepted orders after at least five seconds to free slots, then serves the remaining backlog. The report reflects that queueing, HTTP processing and rider polling. It does not claim every order was immediately assignable.
 
 The simulator uses HTTP only and reads final server order state; database race tests separately inspect reservation counts and uniqueness. Both suites are reproducible with the commands in the README. Performance on Render depends on instance size, network latency and other load and should be measured after deployment.
+
+The hosted workload is separate from the passing local benchmarks. Public readiness, docs, a complete order lifecycle and live SSE passed, but the free deployment has not met the full two-minute evaluation target. The Render application-log search showed no matching `ERROR` entries during the test window, and subsequent health checks remained healthy; this does not establish the root cause of the observed gateway errors. The simulator also does not recover a failed pickup call before its next delivery attempt, so six orders remained READY after transient pickup failures. Treat the free deployment as a working demonstration, not a verified full-load deployment.
 
 Native Windows pytest encountered an asynchronous database connection timeout in this environment. The complete integration suite was therefore verified in the same Linux container environment used for deployment; Docker Compose is the supported local test command.

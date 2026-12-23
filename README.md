@@ -2,7 +2,11 @@
 
 Order dispatch and live tracking backend built with FastAPI, PostgreSQL and Redis.
 
-[API source](https://github.com/GuptaAyu/tomato-live-backend) · [CI](https://github.com/GuptaAyu/tomato-live-backend/actions) · [Deploy on Render](https://render.com/deploy?repo=https://github.com/GuptaAyu/tomato-live-backend)
+[Live API](https://tomato-live-backend-neg5.onrender.com) · [API docs](https://tomato-live-backend-neg5.onrender.com/docs) · [API source](https://github.com/GuptaAyu/tomato-live-backend) · [CI](https://github.com/GuptaAyu/tomato-live-backend/actions) · [Deploy on Render](https://render.com/deploy?repo=https://github.com/GuptaAyu/tomato-live-backend)
+
+**Submission URLs:** Repository: `https://github.com/GuptaAyu/tomato-live-backend`; working solution: `https://tomato-live-backend-neg5.onrender.com`. Hosted on Render Free in Singapore. If asleep, allow about a minute for the first request to wake it and check `/health` before evaluating. The free PostgreSQL instance has a 30-day lifetime from 23 December 2026.
+
+Public API, payment/dispatch lifecycle and SSE checks passed. The hosted 300-order / 100-rider test encountered gateway errors and did not pass the full two-minute target; the local benchmark passed. See [measured results and limitations](docs/VALIDATION.md).
 
 ## Start locally
 
