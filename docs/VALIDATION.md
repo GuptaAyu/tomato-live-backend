@@ -12,9 +12,10 @@ Date: 23 December 2026. Environment: Docker Desktop, Python 3.12 Linux container
 | Assignment p95 for 200-order run | 5.51 seconds |
 | Real HTTP SSE | Movement event received; ETA changed from 418 seconds to 60 seconds |
 | Repository visibility | Public, confirmed via GitHub API |
+| GitHub Actions | [Passed for commit 886d4c5](https://github.com/GuptaAyu/tomato-live-backend/actions/runs/51317727792) |
 | Repository created_at | 2026-12-23T09:28:21Z; compare with organizer unlock time, which was not supplied |
 | Actual OpenAI provider call | Not exercised without a user-provided API key; grounded fallback exercised |
-| Render public deployment | Pending account connection and resource approval |
+| Render public deployment | Blueprint form prepared in signed-in account; Render requires billing details before paid resource creation. Not deployed yet. |
 
 Tests cover concurrent idempotent creation (20 requests), authentication and ownership, payment-gated transitions, webhook verification/stale timestamps/idempotent retries, 12 competing dispatch consumers, concurrent acceptance retries, rider capacity reservations, nearest/online selection, expired-offer reassignment and rejection, cancellation and delivery capacity release, ETA, grounded support, durable SSE cursors, admin access, OpenAPI docs, durable queue recovery, and cancellation racing acceptance.
 
