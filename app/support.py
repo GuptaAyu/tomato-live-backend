@@ -71,7 +71,10 @@ async def ask_support(actor, body):
         answer += "A reliable live ETA is currently unavailable. "
     if tool_name == "explain_delay":
         answer += f"Observed reason: {delay['reason'].replace('_', ' ').lower()}. "
-        answer += "The promised time has passed." if delay["is_late"] else "The promised time has not been exceeded."
+        if order["status"] in ("DELIVERED", "CANCELLED"):
+            answer += "This order is no longer active."
+        else:
+            answer += "The promised time has passed." if delay["is_late"] else "The promised time has not been exceeded."
     return {"answer": answer.strip(), "facts": facts, "engine": engine,
             "tool_calls": [{"name": tool_name, "arguments": {"order_id": str(body.order_id)},
                             "result": json.loads(json.dumps(facts))}]}

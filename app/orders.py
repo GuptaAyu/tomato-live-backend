@@ -1,5 +1,7 @@
+import asyncio
 import hashlib
 import json
+import time
 from uuid import uuid4
 
 from psycopg.types.json import Jsonb
@@ -105,7 +107,7 @@ async def event_stream(request, actor, order_id, last_id):
     cursor = last_id
     previous_ping = None
     while not await request.is_disconnected():
-        if actor.get("stream_expires", 0) <= __import__('time').time():
+        if actor.get("stream_expires", 0) <= time.time():
             return
         view = await snapshot(actor, order_id)
         async with pool.connection() as conn:
@@ -122,4 +124,4 @@ async def event_stream(request, actor, order_id, last_id):
         if view["status"] in ("DELIVERED", "CANCELLED") and len(events) < 100:
             return
         yield ": heartbeat\n\n"
-        await __import__('asyncio').sleep(1)
+        await asyncio.sleep(1)

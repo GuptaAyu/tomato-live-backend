@@ -1,4 +1,17 @@
 services:
+  test:
+    profiles: ["test"]
+    build: .
+    command: ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider"]
+    environment:
+      DATABASE_URL: postgresql://tomato:tomato@postgres:5432/tomato_test
+      REDIS_URL: redis://redis:6379/15
+    volumes:
+      - ./tests:/service/tests:ro
+      - ./pyproject.toml:/service/pyproject.toml:ro
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
   postgres:
     image: postgres:16-alpine
     environment:
