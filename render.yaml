@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: tomato-live-backend
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tomato-live-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: tomato-live-redis
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: WEBHOOK_SECRET
+        value: whsec_aiopen_r2_test
+      - key: EVAL_ENABLED
+        value: "true"
+      - key: WORKER_ENABLED
+        value: "true"
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4.1-mini
+  - type: keyvalue
+    name: tomato-live-redis
+    plan: starter
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+databases:
+  - name: tomato-live-db
+    plan: basic-256mb
+    ipAllowList: []
