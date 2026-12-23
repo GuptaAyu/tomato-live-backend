@@ -180,12 +180,12 @@ Local verification (Docker Desktop, 23 December 2026): **11 integration tests pa
 
 ## Deploy to Render
 
-`render.yaml` provisions the Docker API, managed PostgreSQL and managed Redis-compatible Key Value. The suggested plans are paid to keep the dispatch worker continuously running. Review Render's displayed estimate before creation.
+`render.yaml` provisions the Docker API, managed PostgreSQL and managed Redis-compatible Key Value on **free plans** for evaluation. Render sleeps free web services after 15 minutes without inbound traffic; the next request can take about a minute to wake them. The embedded dispatch worker pauses while the service sleeps. Free PostgreSQL expires after 30 days, and free Key Value does not persist data across restarts. Open `/health` and wait for a healthy response before running an evaluation. See [Render's free-plan limits](https://render.com/docs/free).
 
 1. Open the **Deploy on Render** link above and connect this public GitHub repo.
 2. Review `tomato-live-backend`, `tomato-live-db`, and `tomato-live-redis` in the same region.
-3. Add `OPENAI_API_KEY` for model-backed support, or leave it blank to use the documented grounded fallback.
-4. Approve the resources and deploy. The blueprint generates a JWT secret and sets `EVAL_ENABLED=true`, `WORKER_ENABLED=true`, and `WEBHOOK_SECRET=whsec_aiopen_r2_test`.
+3. Optionally add `OPENAI_API_KEY` in the web service's Environment settings for model-backed support. Without it, support uses the documented grounded fallback. OpenAI usage is separate from free Render hosting.
+4. Confirm all three resources show the Free plan and deploy. The blueprint generates a JWT secret and sets `EVAL_ENABLED=true`, `WORKER_ENABLED=true`, and `WEBHOOK_SECRET=whsec_aiopen_r2_test`.
 5. Wait for `/health` to return `200` and verify `/docs`; run the simulator against the actual assigned HTTPS URL.
 6. Submit the **public GitHub URL** and the **verified Render HTTPS base URL** (the docs are at `<base URL>/docs`). Do not submit localhost or the Render dashboard URL.
 

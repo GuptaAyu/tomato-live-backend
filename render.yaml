@@ -2,7 +2,7 @@ services:
   - type: web
     name: tomato-live-backend
     runtime: docker
-    plan: 0.5c-512mb
+    plan: free
     region: singapore
     healthCheckPath: /health
     envVars:
@@ -23,18 +23,16 @@ services:
         value: "true"
       - key: WORKER_ENABLED
         value: "true"
-      - key: OPENAI_API_KEY
-        sync: false
       - key: OPENAI_MODEL
         value: gpt-4.1-mini
   - type: keyvalue
     name: tomato-live-redis
-    plan: 256mb
+    plan: free
     region: singapore
     ipAllowList: []
     maxmemoryPolicy: noeviction
 databases:
   - name: tomato-live-db
-    plan: 0.1c-256mb
+    plan: free
     region: singapore
     ipAllowList: []
