@@ -1,6 +1,6 @@
 # Tomato Live
 
-Order dispatch and live tracking backend built with FastAPI, PostgreSQL and Redis.
+Order dispatch and live tracking with an interactive delivery dashboard, built with FastAPI, PostgreSQL and Redis.
 
 [Live API](https://tomato-live-backend-neg5.onrender.com) · [API docs](https://tomato-live-backend-neg5.onrender.com/docs) · [API source](https://github.com/GuptaAyu/tomato-live-backend) · [CI](https://github.com/GuptaAyu/tomato-live-backend/actions) · [Deploy on Render](https://render.com/deploy?repo=https://github.com/GuptaAyu/tomato-live-backend)
 
@@ -9,6 +9,18 @@ Order dispatch and live tracking backend built with FastAPI, PostgreSQL and Redi
 Public API, payment/dispatch lifecycle and SSE checks passed. The hosted 300-order / 100-rider test encountered gateway errors and did not pass the full two-minute target; the local benchmark passed. See [measured results and limitations](docs/VALIDATION.md).
 
 ## Start locally
+
+The homepage is a responsive delivery workspace. Click **Start demo**, then **Create order**. Use the stage buttons for a manual walkthrough, or **Run delivery** to complete mock payment, restaurant acceptance, asynchronous dispatch, offer acceptance, pickup and simulated rider movement through the real API. The simulation takes approximately 40 seconds once a rider is available. **Stop simulation** leaves the order at its current stage; run it again to resume.
+
+The order board supports filtering and search; rider cards show live offers and capacity in this session; activity streams through authenticated SSE; **Ask support** reads the selected order's real data. Rider heartbeats run every five seconds while the browser tab is visible. Disabling heartbeats lets riders become offline after 60 seconds. The map is a locally rendered schematic of actual coordinates, not a road map or traffic service. Demo names and addresses are illustrative. Metrics cover this session's latest 100 orders, not the whole city.
+
+Demo actor tokens are held in `sessionStorage` (this browser tab only). **End session** clears them without deleting backend orders. Expired sessions need a fresh demo. The frontend has no build step or third-party runtime/CDN; FastAPI serves `app/static` from the same origin. It deliberately provides an evaluation workspace rather than production user registration.
+
+Additional dashboard endpoints:
+
+- `GET /api/orders?limit=100`: authenticated, role-scoped list (customer's own orders, restaurant's orders, or rider's assignments; admin can list all). Maximum limit 200.
+- `GET /api/ui/config`: exposes only whether demo hooks are enabled.
+- `POST /api/eval/orders/{id}/pay`: evaluation-only mock provider, authenticated to the owning customer. Signs the deterministic event on the server and runs the same webhook verification/idempotency path. No payment secret is shipped to the browser. Disabled with `EVAL_ENABLED=false`.
 
 Requires Docker Desktop / Docker Compose. Commands work in PowerShell and Bash.
 

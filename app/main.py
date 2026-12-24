@@ -3,22 +3,24 @@ import contextlib
 import logging
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 from uuid import UUID, uuid4
 
-from fastapi import Depends, FastAPI, Header, Request
+from fastapi import Depends, FastAPI, Header, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
-from app.auth import current_actor, require_role, token_for
+from app.auth import authorize_order, current_actor, require_role, token_for
 from app.config import settings
 from app.db import all_rows, migrate, one, pool, redis
 from app.dispatch import accept_offer, worker_loop
 from app.errors import APIError
 from app.locations import put_location
 from app.models import ActorsRequest, CreateOrder, Point, StatusRequest, SupportRequest
-from app.orders import change_status, create_order, event_stream, snapshot
-from app.payments import payment_webhook
+from app.orders import change_status, create_order, event_stream, get_order, public_order, snapshot
+from app.payments import mock_payment, payment_webhook
 from app.support import ask_support, classify_delay
 
 logging.basicConfig(level=logging.INFO)
@@ -94,20 +96,40 @@ async def request_context(request, call_next):
         return error_response(request, 503, "SERVICE_UNAVAILABLE", "Service temporarily unavailable")
 
 
-@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+STATIC = Path(__file__).with_name("static")
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+@app.get("/", include_in_schema=False)
 async def home():
-    return """<!doctype html><html><head><meta name="viewport" content="width=device-width">
-    <title>Tomato Live API</title><style>body{font:18px system-ui;background:#101812;color:#ecf5ed;
-    max-width:800px;margin:10vh auto;padding:24px}h1{font-size:60px;letter-spacing:-3px}
-    a{color:#ff765d}code{color:#a8dbb2}p{line-height:1.7}.tag{color:#a8dbb2;font-size:14px;
-    letter-spacing:3px}nav{display:flex;gap:24px;margin-top:40px}</style></head><body>
-    <div class="tag">ORDER DISPATCH & LIVE TRACKING</div><h1>Tomato Live<span style="color:#ff765d">.</span></h1>
-    <p>A backend built for the journey from kitchen to doorstep. Durable dispatch, capacity-safe rider offers,
-    signed payments, live tracking and support grounded in actual order data.</p>
-    <nav><a href="/docs">Explore the API →</a><a href="/health">Service health</a>
-    <a href="https://github.com/GuptaAyu/tomato-live-backend">Source code</a></nav>
-    <p style="margin-top:60px;color:#a0aca2">Start with <code>POST /api/eval/actors</code> to create test actors
-    and receive JWT tokens. Follow the walkthrough in the repository README.</p></body></html>"""
+    return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/api/ui/config", tags=["Dashboard"])
+async def ui_config():
+    return {"demo_enabled": settings.eval_enabled}
+
+
+@app.get("/api/orders", tags=["Orders"])
+async def orders_list(actor=Depends(current_actor), limit: int = Query(default=100, ge=1, le=200)):
+    # Column comes only from this fixed role mapping, never user input.
+    columns = {"customer": "customer_id", "restaurant": "restaurant_id", "rider": "rider_id"}
+    where = "" if actor["role"] == "admin" else f"WHERE {columns[actor['role']]}=%s"
+    params = (limit,) if actor["role"] == "admin" else (actor["id"], limit)
+    async with pool.connection() as conn:
+        rows = await all_rows(conn, f"SELECT * FROM orders {where} ORDER BY created_at DESC LIMIT %s", params)
+    return {"orders": [public_order(row) for row in rows]}
+
+
+@app.post("/api/eval/orders/{order_id}/pay", tags=["Evaluation"])
+async def eval_payment(order_id: UUID, actor=Depends(current_actor)):
+    if not settings.eval_enabled:
+        raise APIError(404, "NOT_FOUND", "Evaluation hooks are disabled")
+    require_role(actor, "customer")
+    async with pool.connection() as conn:
+        order = await get_order(conn, order_id)
+        authorize_order(actor, order)
+    return await mock_payment(order)
 
 
 @app.get("/health", tags=["Operations"])

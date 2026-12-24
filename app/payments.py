@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import json
 import time
 
 from pydantic import ValidationError
@@ -9,6 +10,17 @@ from app.db import one, pool
 from app.errors import APIError
 from app.models import PaymentEvent
 from app.orders import get_order, record_event
+
+
+async def mock_payment(order):
+    """Evaluation-only provider. Secret stays on the server; use the real verification path."""
+    raw = json.dumps({"id": f"demo-payment-{order['id']}", "type": "payment.succeeded",
+                      "data": {"order_id": str(order["id"]), "amount": order["total"]}},
+                     separators=(",", ":")).encode()
+    timestamp = str(int(time.time()))
+    signature = hmac.new(settings.webhook_secret.encode(), timestamp.encode()+b"."+raw,
+                         hashlib.sha256).hexdigest()
+    return await payment_webhook(raw, f"t={timestamp},v1={signature}")
 
 
 async def payment_webhook(raw, signature):

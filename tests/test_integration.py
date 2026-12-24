@@ -270,3 +270,47 @@ async def test_cancellation_racing_acceptance_never_leaks_capacity(client):
         row = await one(conn, "SELECT load FROM actors WHERE id=%s", (rider["id"],))
         assert row["load"] == 0
         assert not await all_rows(conn, "SELECT id FROM offers WHERE order_id=%s AND status IN ('PENDING','ACCEPTED')", (o["id"],))
+
+
+async def test_dashboard_lists_only_authorized_orders(client):
+    a = await actors(client)
+    o = await order(client, a)
+    assert (await client.get('/api/orders')).status_code == 401
+    for actor in [a['customers'][0], a['restaurants'][0]]:
+        response = await client.get('/api/orders', headers=auth(actor))
+        assert [item['id'] for item in response.json()['orders']] == [o['id']]
+        assert 'request_hash' not in response.json()['orders'][0]
+    for actor in [a['customers'][1], a['riders'][0]]:
+        assert (await client.get('/api/orders', headers=auth(actor))).json() == {'orders': []}
+    assert (await client.get('/api/orders?limit=201', headers=auth(a['customers'][0]))).status_code == 422
+
+
+async def test_dashboard_mock_payment_is_scoped_idempotent_and_gated(client, monkeypatch):
+    from app.config import settings
+
+    a = await actors(client)
+    o = await order(client, a)
+    path = f"/api/eval/orders/{o['id']}/pay"
+    assert (await client.post(path)).status_code == 401
+    assert (await client.post(path, headers=auth(a['customers'][1]))).status_code == 403
+    assert (await client.post(path, headers=auth(a['restaurants'][0]))).status_code == 403
+    first = await client.post(path, headers=auth(a['customers'][0]))
+    second = await client.post(path, headers=auth(a['customers'][0]))
+    assert first.json() == {'received': True, 'duplicate': False}
+    assert second.json() == {'received': True, 'duplicate': True}
+    view = (await client.get(f"/api/orders/{o['id']}", headers=auth(a['customers'][0]))).json()
+    assert view['paid'] and view['status'] == 'PLACED'
+    monkeypatch.setattr(settings, 'eval_enabled', False)
+    assert (await client.post(path, headers=auth(a['customers'][0]))).status_code == 404
+    assert (await client.get('/api/ui/config')).json() == {'demo_enabled': False}
+
+
+async def test_dashboard_serves_local_assets_without_secrets(client):
+    home = await client.get('/')
+    assert home.status_code == 200 and '/static/app.js' in home.text
+    assert home.headers['cache-control'] == 'no-cache'
+    for asset in ['app.js', 'styles.css', 'favicon.svg']:
+        response = await client.get(f'/static/{asset}')
+        assert response.status_code == 200
+        assert 'whsec_aiopen_r2_test' not in response.text
+        assert 'test-only-secret-with-at-least-32-characters' not in response.text

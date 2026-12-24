@@ -1,5 +1,15 @@
 # Verification report
 
+## Dashboard update — 24 December 2026
+
+- Ruff and JavaScript syntax checks passed; **14 integration tests passed in 8.29 seconds** against local PostgreSQL and Redis.
+- Added tests for role-scoped order lists, mock payment ownership/idempotency/disabled evaluation hooks, and local static asset delivery without secrets.
+- Microsoft Edge desktop walkthrough: created a demo session and order, completed mock payment, ran asynchronous dispatch, accepted the offer, picked up, streamed changing rider coordinates/ETA, and reached DELIVERED. Rider capacity returned to 0/2. Grounded support reported the real DELIVERED status.
+- Responsive inspection at a 400-pixel viewport: navigation, metric cards, rider cards, order board and search worked. Tables scroll within their panel on narrow screens.
+- Frontend is an evaluation dashboard with simulated rider movement, a schematic map, and real API/SSE data. It does not change the hosted load-test limitations documented below.
+
+## Initial backend verification
+
 Date: 23 December 2026. Environment: Docker Desktop, Python 3.12 Linux container, PostgreSQL 16, Redis 7. Real SQL transactions and Redis operations; no mocked database or in-memory queue.
 
 | Check | Observed result |
